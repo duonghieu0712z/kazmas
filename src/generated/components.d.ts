@@ -65,6 +65,7 @@ declare module 'vue' {
     ContextMenuSubContent: typeof import('./../components/ui/context-menu/ContextMenuSubContent.vue')['default']
     ContextMenuSubTrigger: typeof import('./../components/ui/context-menu/ContextMenuSubTrigger.vue')['default']
     ContextMenuTrigger: typeof import('./../components/ui/context-menu/ContextMenuTrigger.vue')['default']
+    DeleteNodeButton: typeof import('./../components/tiptap/delete-node/DeleteNodeButton.vue')['default']
     Dialog: typeof import('./../components/ui/dialog/Dialog.vue')['default']
     DialogClose: typeof import('./../components/ui/dialog/DialogClose.vue')['default']
     DialogContent: typeof import('./../components/ui/dialog/DialogContent.vue')['default']

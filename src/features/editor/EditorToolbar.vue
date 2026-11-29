@@ -54,6 +54,7 @@ async function handleFontMenuOpen(open: boolean) {
                 @error="clipboardError = $event"
                 @update:executed="clipboardError = ''"
             />
+            <DeleteNodeButton v-if="!readOnly" />
         </ButtonGroup>
 
         <template v-if="!readOnly">
