@@ -8,6 +8,9 @@ pub(crate) enum KazmasError {
     #[error("already exists: {0}")]
     AlreadyExists(String),
 
+    #[error("clipboard is unavailable")]
+    ClipboardUnavailable,
+
     #[error("invalid: {0}")]
     Invalid(String),
 
@@ -15,6 +18,9 @@ pub(crate) enum KazmasError {
     NotFound(String),
 
     // External errors
+    #[error(transparent)]
+    Clipboard(#[from] arboard::Error),
+
     #[error(transparent)]
     Font(#[from] font_kit::error::SelectionError),
 

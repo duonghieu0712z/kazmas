@@ -30,6 +30,8 @@ export const commands = {
 	deleteNode: (nodeId: string, options?: InvokeOptions) => typedError<boolean | null, CommandError>(__TAURI_INVOKE("delete_node", { nodeId }, options)),
 	restoreNode: (nodeId: string, options?: InvokeOptions) => typedError<boolean | null, CommandError>(__TAURI_INVOKE("restore_node", { nodeId }, options)),
 	purgeNode: (nodeId: string, options?: InvokeOptions) => typedError<boolean | null, CommandError>(__TAURI_INVOKE("purge_node", { nodeId }, options)),
+	readClipboard: (options?: InvokeOptions) => typedError<EditorClipboardContent, CommandError>(__TAURI_INVOKE("read_clipboard", undefined, options)),
+	writeClipboard: (content: EditorClipboardContent, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("write_clipboard", { content }, options)),
 };
 
 /** Events */
@@ -47,7 +49,12 @@ export type CommandError = {
 	message: string,
 };
 
-export type CommandErrorCode = "ALREADY_EXISTS" | "INVALID" | "NOT_FOUND" | "FONT" | "IO" | "JSON" | "SQLITE" | "STRIP_PREFIX" | "STRUM" | "TAURI" | "UUID" | "WALK_DIR" | "ZIP";
+export type CommandErrorCode = "ALREADY_EXISTS" | "INVALID" | "NOT_FOUND" | "CLIPBOARD" | "FONT" | "IO" | "JSON" | "SQLITE" | "STRIP_PREFIX" | "STRUM" | "TAURI" | "UUID" | "WALK_DIR" | "ZIP";
+
+export type EditorClipboardContent = {
+	html: string,
+	text: string,
+};
 
 export type MenuCommand = "about" | "clear-worlds" | "close-world" | "close-window" | "copy" | "cut" | "empty-trash" | "new-manuscript-entry" | "new-file" | "new-folder" | "new-window" | "new-world" | "new-wiki-entry" | "open-world" | "paste" | "project-settings" | "quit" | "redo" | "recent-worlds" | "reload-window" | "save" | "save-as" | "settings" | "select-all" | "toggle-devtools" | "undo" | "updates";
 

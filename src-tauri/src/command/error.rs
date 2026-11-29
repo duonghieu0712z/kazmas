@@ -13,6 +13,7 @@ pub(super) enum CommandErrorCode {
     Invalid,
     NotFound,
     // External errors
+    Clipboard,
     Font,
     Io,
     Json,
@@ -35,6 +36,9 @@ impl From<KazmasError> for CommandError {
     fn from(error: KazmasError) -> Self {
         let code = match error {
             KazmasError::AlreadyExists(_) => CommandErrorCode::AlreadyExists,
+            KazmasError::Clipboard(_) | KazmasError::ClipboardUnavailable => {
+                CommandErrorCode::Clipboard
+            },
             KazmasError::Invalid(_) => CommandErrorCode::Invalid,
             KazmasError::NotFound(_) => CommandErrorCode::NotFound,
             KazmasError::Font(_) => CommandErrorCode::Font,

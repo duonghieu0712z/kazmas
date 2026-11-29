@@ -164,6 +164,7 @@ export function setColor(
     editor: Editor | null,
     type: TextColorType,
     choice: TextColorChoice | null,
+    focus = true,
 ) {
     if (!editor) {
         return false;
@@ -178,9 +179,14 @@ export function setColor(
         return false;
     }
 
+    const start = () => {
+        const chain = editor.chain();
+        return focus ? chain.focus(null, { scrollIntoView: false }) : chain;
+    };
+
     if (type === 'highlight') {
         if (choice === null) {
-            return editor.chain().focus().unsetHighlight().run();
+            return start().unsetHighlight().run();
         }
 
         if (typeof choice === 'string' || !choice.textColor) {
@@ -189,7 +195,7 @@ export function setColor(
 
         const attributes = { color: choice.color, textColor: choice.textColor };
 
-        return editor.chain().focus().setHighlight(attributes).run();
+        return start().setHighlight(attributes).run();
     }
 
     const color = typeof choice === 'string' ? choice : (choice?.color ?? null);
@@ -198,7 +204,7 @@ export function setColor(
         return false;
     }
 
-    const chain = editor.chain().focus();
+    const chain = start();
 
     if (type === 'color') {
         if (color === null) {
@@ -373,7 +379,7 @@ export function useTextColor(config: UseTextColorConfig) {
     });
 
     const changeColor = (choice: TextColorChoice | null) => {
-        if (!setColor(editor.value, type.value, choice)) {
+        if (!setColor(editor.value, type.value, choice, false)) {
             return false;
         }
 
@@ -397,6 +403,7 @@ export function useTextColor(config: UseTextColorConfig) {
     };
 
     return {
+        editor,
         control,
         isHighlight,
         presets,

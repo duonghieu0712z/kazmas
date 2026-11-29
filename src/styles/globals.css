@@ -61,6 +61,12 @@
     --color-status-bar-foreground: var(--muted-foreground);
     --color-status-bar-border: var(--border);
 
+    /* Slider */
+    --color-slider-track: var(--border);
+    --color-slider-range: var(--muted-foreground);
+    --color-slider-thumb: var(--background);
+    --color-slider-thumb-border: var(--muted-foreground);
+
     /* Sidebar */
     --color-sidebar-background: var(--background);
     --color-sidebar-foreground: var(--foreground);

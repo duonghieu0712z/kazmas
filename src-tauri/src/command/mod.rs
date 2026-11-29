@@ -1,3 +1,4 @@
+mod clipboard;
 mod error;
 mod font;
 mod menu;
@@ -36,5 +37,7 @@ pub(crate) fn commands() -> Commands<tauri::Wry> {
         node::delete_node,
         node::restore_node,
         node::purge_node,
+        clipboard::read_clipboard,
+        clipboard::write_clipboard,
     ]
 }

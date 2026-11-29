@@ -34,6 +34,7 @@ declare module 'vue' {
     ButtonGroupSeparator: typeof import('./../components/ui/button-group/ButtonGroupSeparator.vue')['default']
     ButtonGroupText: typeof import('./../components/ui/button-group/ButtonGroupText.vue')['default']
     CharacterCountIndicator: typeof import('./../components/tiptap/character-count/CharacterCountIndicator.vue')['default']
+    ClipboardButton: typeof import('./../components/tiptap/clipboard/ClipboardButton.vue')['default']
     CodeBlockButton: typeof import('./../components/tiptap/code-block/CodeBlockButton.vue')['default']
     ColorPicker: typeof import('./../components/ui/color/ColorPicker.vue')['default']
     ColorPopover: typeof import('./../components/ui/color/ColorPopover.vue')['default']
@@ -64,6 +65,7 @@ declare module 'vue' {
     ContextMenuSubContent: typeof import('./../components/ui/context-menu/ContextMenuSubContent.vue')['default']
     ContextMenuSubTrigger: typeof import('./../components/ui/context-menu/ContextMenuSubTrigger.vue')['default']
     ContextMenuTrigger: typeof import('./../components/ui/context-menu/ContextMenuTrigger.vue')['default']
+    DeleteNodeButton: typeof import('./../components/tiptap/delete-node/DeleteNodeButton.vue')['default']
     Dialog: typeof import('./../components/ui/dialog/Dialog.vue')['default']
     DialogClose: typeof import('./../components/ui/dialog/DialogClose.vue')['default']
     DialogContent: typeof import('./../components/ui/dialog/DialogContent.vue')['default']
@@ -188,6 +190,7 @@ declare module 'vue' {
     SidebarSeparator: typeof import('./../components/ui/sidebar/SidebarSeparator.vue')['default']
     SidebarTrigger: typeof import('./../components/ui/sidebar/SidebarTrigger.vue')['default']
     Skeleton: typeof import('./../components/ui/skeleton/Skeleton.vue')['default']
+    Slider: typeof import('./../components/ui/slider/Slider.vue')['default']
     Tabs: typeof import('./../components/ui/tabs/Tabs.vue')['default']
     TabsContent: typeof import('./../components/ui/tabs/TabsContent.vue')['default']
     TabsList: typeof import('./../components/ui/tabs/TabsList.vue')['default']
@@ -210,5 +213,9 @@ declare module 'vue' {
     TreeRoot: typeof import('./../components/ui/tree/TreeRoot.vue')['default']
     TreeVirtualizer: typeof import('./../components/ui/tree/TreeVirtualizer.vue')['default']
     UndoRedoButton: typeof import('./../components/tiptap/undo-redo/UndoRedoButton.vue')['default']
+    ZoomButton: typeof import('./../components/tiptap/zoom/ZoomButton.vue')['default']
+    ZoomControls: typeof import('./../components/tiptap/zoom/ZoomControls.vue')['default']
+    ZoomInput: typeof import('./../components/tiptap/zoom/ZoomInput.vue')['default']
+    ZoomSliderControls: typeof import('./../components/tiptap/zoom/ZoomSliderControls.vue')['default']
   }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TextColorPopoverProps, TextColorPresetValue } from '.';
+import type { FocusOutsideEvent } from 'reka-ui';
 
 import { CirclePlusIcon } from '@lucide/vue';
 import { reactiveOmit } from '@vueuse/core';
@@ -25,8 +26,10 @@ const open = ref(false);
 const customOpen = ref(false);
 const initialCustomColor = ref<string>();
 const customPickerId = useId();
+let pickerFocusTarget: HTMLElement | undefined;
 
 const {
+    editor,
     control,
     isHighlight,
     presets,
@@ -53,6 +56,7 @@ const isDisabled = computed(() => !!props.disabled || !canSet.value);
 watch(open, (isOpen) => {
     if (!isOpen) {
         customOpen.value = false;
+        pickerFocusTarget = undefined;
     }
 });
 
@@ -86,6 +90,7 @@ function handleToggleColor() {
     const choice = toggleSelectedColor();
 
     if (choice !== undefined) {
+        focusEditor();
         emits('update:changed', choice);
     }
 }
@@ -94,6 +99,49 @@ function selectColor(choice: TextColorPresetValue | string, closeAfterApply: () 
     if (changeColor(choice)) {
         closeAfterApply();
     }
+}
+
+function focusEditor() {
+    const current = editor.value;
+    if (!current?.isEditable || current.isDestroyed || current.view.hasFocus()) {
+        return;
+    }
+
+    const { view } = current;
+    const positions: { element: HTMLElement; left: number; top: number }[] = [];
+    for (let element: HTMLElement | null = view.dom; element; element = element.parentElement) {
+        positions.push({ element, left: element.scrollLeft, top: element.scrollTop });
+    }
+
+    view.focus();
+
+    for (const { element, left, top } of positions) {
+        if (element.scrollLeft !== left || element.scrollTop !== top) {
+            element.scrollTo({ left, top, behavior: 'instant' });
+        }
+    }
+}
+
+function restorePickerFocus() {
+    const current = editor.value;
+    if (!current?.isEditable || current.isDestroyed || current.view.hasFocus()) {
+        return;
+    }
+
+    pickerFocusTarget = current.view.dom;
+    focusEditor();
+
+    if (!current.view.hasFocus()) {
+        pickerFocusTarget = undefined;
+    }
+}
+
+function handleFocusOutside(event: FocusOutsideEvent) {
+    if (event.detail.originalEvent.target === pickerFocusTarget) {
+        event.preventDefault();
+    }
+
+    pickerFocusTarget = undefined;
 }
 
 function toggleCustomPicker() {
@@ -121,6 +169,8 @@ function toggleCustomPicker() {
         :remove-label="`Remove ${control.label.toLowerCase()}`"
         :show-tooltip="showTooltip"
         :toggle-disabled="!selectedChoice"
+        @applied="focusEditor"
+        @focus-outside="handleFocusOutside"
         @toggle="handleToggleColor"
     >
         <template #trigger>
@@ -181,6 +231,7 @@ function toggleCustomPicker() {
                     class="p-1"
                     :disabled="isDisabled"
                     :initial-color="initialCustomColor"
+                    @pointer-end="restorePickerFocus"
                     @select="selectColor($event, closeAfterApply)"
                 />
             </div>

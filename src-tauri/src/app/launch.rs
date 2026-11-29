@@ -35,10 +35,13 @@ pub(crate) fn handle_single_instance_launch(app: &AppHandle, args: Vec<String>, 
     handle_world_paths(app, paths);
 }
 
-#[cfg(target_os = "macos")]
 pub(crate) fn run_event_handler() -> impl FnMut(&AppHandle, RunEvent) {
+    #[cfg(target_os = "macos")]
     let mut pending = Some(Vec::new());
+
     move |app, event| match event {
+        RunEvent::Exit => get_state(app).clipboard_manager().close(),
+        #[cfg(target_os = "macos")]
         RunEvent::Ready => {
             if let Some(paths) = pending.take()
                 && !paths.is_empty()
@@ -46,6 +49,7 @@ pub(crate) fn run_event_handler() -> impl FnMut(&AppHandle, RunEvent) {
                 handle_world_paths(app, paths);
             }
         },
+        #[cfg(target_os = "macos")]
         RunEvent::Opened { urls } => {
             let paths = opened_world_paths(urls);
             if let Some(pending) = &mut pending {
@@ -56,11 +60,6 @@ pub(crate) fn run_event_handler() -> impl FnMut(&AppHandle, RunEvent) {
         },
         _ => {},
     }
-}
-
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn run_event_handler() -> impl FnMut(&AppHandle, RunEvent) {
-    |_, _| {}
 }
 
 #[cfg(any(target_os = "macos", test))]
