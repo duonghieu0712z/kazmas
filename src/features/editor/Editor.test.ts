@@ -33,6 +33,7 @@ describe('editor persistence', () => {
                     EditorProvider: provider,
                     EditorContent: true,
                     CharacterCountIndicator: true,
+                    ZoomSliderControls: true,
                     Teleport: true,
                     ScrollArea: { template: '<div><slot /></div>' },
                 },

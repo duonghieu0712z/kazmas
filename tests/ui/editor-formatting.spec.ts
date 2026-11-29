@@ -136,7 +136,7 @@ test('line height defaults to 1.15 and applies a numeric preset to the selection
     });
     expect(ratio).toBeCloseTo(1.15);
 
-    await page.getByRole('button', { name: 'Line height', exact: true }).click();
+    await (await showToolbarControl(page, 'Line height')).click();
     const palette = page.locator('[data-slot="popover-content"]');
     await expect(palette.getByRole('button', { name: '1.15', exact: true })).toHaveAttribute(
         'aria-pressed',

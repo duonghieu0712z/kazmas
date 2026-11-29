@@ -22,6 +22,8 @@ const tauri = vi.hoisted(() => ({
     moveManuscriptNode: vi.fn(),
     deleteNode: vi.fn(),
     executeMenuCommand: vi.fn(),
+    readClipboard: vi.fn(),
+    writeClipboard: vi.fn(),
     listen: vi.fn(),
     unlisten: vi.fn(),
     open: vi.fn(),
