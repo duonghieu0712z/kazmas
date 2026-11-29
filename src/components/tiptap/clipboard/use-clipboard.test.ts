@@ -156,22 +156,73 @@ describe('editor clipboard', () => {
         expect(second.getText()).toBe('Second');
     });
 
-    it.each([
-        { action: 'paste', label: 'Paste', html: '<p><strong>Pasted</strong></p>' },
-        { action: 'pastePlain', label: 'Paste Without Formatting', html: '<p>Pasted</p>' },
-    ] as const)('handles $label at the selected range', async ({ action, label, html }) => {
-        const editor = createEditor('<p>Replace</p>');
-        editor.commands.setTextSelection({ from: 1, to: 8 });
-        const clipboard = mountClipboard(editor, action);
+    it('links the selected text when pasting a URL and supports undo', async () => {
+        const editor = createEditor('<p>Selected text</p>');
+        editor.commands.setTextSelection({ from: 1, to: 14 });
+        const clipboard = mountClipboard(editor, 'paste');
+        const url = 'https://example.com/';
+        tauri.readClipboard.mockResolvedValueOnce({ status: 'ok', data: { html: '', text: url } });
+
+        expect(await clipboard.handleAction()).toBe(true);
+        expect(editor.getText()).toBe('Selected text');
+        expect(editor.view.dom.querySelector('a')?.getAttribute('href')).toBe(url);
+        expect(editor.commands.undo()).toBe(true);
+        expect(editor.getHTML()).toBe('<p>Selected text</p>');
+    });
+
+    it('keeps the selection when a paste handler only deletes it', async () => {
+        const editor = createEditor('<p>Keep this</p>');
+        editor.commands.setTextSelection({ from: 1, to: 10 });
+        const { doc, selection } = editor.state;
+        const clipboard = mountClipboard(editor, 'paste');
+        editor.setOptions({
+            editorProps: {
+                handlePaste: (view) => {
+                    view.dispatch(view.state.tr.deleteSelection());
+                    return true;
+                },
+            },
+        });
         tauri.readClipboard.mockResolvedValueOnce({
             status: 'ok',
-            data: { html: '<p><strong>Pasted</strong></p>', text: 'Pasted' },
+            data: { html: '', text: 'Pasted' },
         });
 
-        expect(clipboard.label).toBe(label);
-        expect(await clipboard.handleAction()).toBe(true);
-        expect(editor.getHTML()).toBe(html);
-        expect(editor.commands.undo()).toBe(true);
-        expect(editor.getHTML()).toBe('<p>Replace</p>');
+        await expect(clipboard.handleAction()).rejects.toThrow('no content');
+        expect(editor.state.doc).toBe(doc);
+        expect(editor.state.selection.eq(selection)).toBe(true);
     });
+
+    it.each([
+        {
+            action: 'paste',
+            label: 'Paste',
+            clipboardHtml: '<p><strong>Pasted</strong></p>',
+            expectedHtml: '<p><strong>Pasted</strong></p>',
+        },
+        { action: 'paste', label: 'Paste', clipboardHtml: '', expectedHtml: '<p>Pasted</p>' },
+        {
+            action: 'pastePlain',
+            label: 'Paste Without Formatting',
+            clipboardHtml: '<p><strong>Pasted</strong></p>',
+            expectedHtml: '<p>Pasted</p>',
+        },
+    ] as const)(
+        'handles $label with HTML "$clipboardHtml" at the selected range',
+        async ({ action, label, clipboardHtml, expectedHtml }) => {
+            const editor = createEditor('<p>Replace</p>');
+            editor.commands.setTextSelection({ from: 1, to: 8 });
+            const clipboard = mountClipboard(editor, action);
+            tauri.readClipboard.mockResolvedValueOnce({
+                status: 'ok',
+                data: { html: clipboardHtml, text: 'Pasted' },
+            });
+
+            expect(clipboard.label).toBe(label);
+            expect(await clipboard.handleAction()).toBe(true);
+            expect(editor.getHTML()).toBe(expectedHtml);
+            expect(editor.commands.undo()).toBe(true);
+            expect(editor.getHTML()).toBe('<p>Replace</p>');
+        },
+    );
 });

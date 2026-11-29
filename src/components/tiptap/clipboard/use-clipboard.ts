@@ -6,6 +6,12 @@ import type { MaybeRefOrGetter } from 'vue';
 import { ClipboardPasteIcon, CopyIcon, ScissorsIcon } from '@lucide/vue';
 import { isTauri } from '@tauri-apps/api/core';
 import { closeHistory } from '@tiptap/pm/history';
+import {
+    AddMarkStep,
+    AddNodeMarkStep,
+    RemoveMarkStep,
+    RemoveNodeMarkStep,
+} from '@tiptap/pm/transform';
 import { computed, onScopeDispose, shallowReactive, toValue } from 'vue';
 
 import { useTiptapEditor } from '@/components/tiptap/editor';
@@ -48,7 +54,7 @@ function createCutTransaction(state: EditorState) {
     }
 }
 
-function tryPaste(editor: Editor, { html, text }: EditorClipboardContent) {
+function tryPaste(editor: Editor, { html, text }: EditorClipboardContent, allowMarks = true) {
     const view = editor.view;
     const inCodeBlock = view.state.selection.$from.parent.type.spec.code;
     const shouldPasteHtml = Boolean(html && (!inCodeBlock || !text));
@@ -87,7 +93,18 @@ function tryPaste(editor: Editor, { html, text }: EditorClipboardContent) {
         return inserted;
     });
 
-    if (!insertedContent) {
+    const changedMarks =
+        allowMarks &&
+        transaction.steps.every(
+            (step) =>
+                step instanceof AddMarkStep ||
+                step instanceof RemoveMarkStep ||
+                step instanceof AddNodeMarkStep ||
+                step instanceof RemoveNodeMarkStep,
+        ) &&
+        !transaction.doc.eq(transaction.before);
+
+    if (!insertedContent && !changedMarks) {
         return false;
     }
 
@@ -95,7 +112,11 @@ function tryPaste(editor: Editor, { html, text }: EditorClipboardContent) {
     return editor.state.doc !== transaction.before;
 }
 
-function paste(editor: Editor, content: EditorClipboardContent) {
+function paste(editor: Editor, content: EditorClipboardContent, plain: boolean) {
+    if (plain) {
+        return Boolean(content.text) && tryPaste(editor, { html: '', text: content.text }, false);
+    }
+
     if (!content.html && !content.text) {
         return false;
     }
@@ -216,9 +237,7 @@ export function useClipboard(config: UseClipboardConfig) {
             }
 
             if (content) {
-                const payload =
-                    operation === 'pastePlain' ? { html: '', text: content.text } : content;
-                if (!paste(current, payload)) {
+                if (!paste(current, content, operation === 'pastePlain')) {
                     throw new Error('The clipboard has no content this editor can paste here.');
                 }
             } else {
