@@ -106,6 +106,8 @@ async function handleFontMenuOpen(open: boolean) {
                 <EditableButton />
             </ButtonGroup>
         </template>
+
+        <slot name="end" />
     </Toolbar>
 
     <p v-if="clipboardError" class="px-2 py-1 text-sm text-destructive" role="alert">

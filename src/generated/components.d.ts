@@ -190,6 +190,7 @@ declare module 'vue' {
     SidebarSeparator: typeof import('./../components/ui/sidebar/SidebarSeparator.vue')['default']
     SidebarTrigger: typeof import('./../components/ui/sidebar/SidebarTrigger.vue')['default']
     Skeleton: typeof import('./../components/ui/skeleton/Skeleton.vue')['default']
+    Slider: typeof import('./../components/ui/slider/Slider.vue')['default']
     Tabs: typeof import('./../components/ui/tabs/Tabs.vue')['default']
     TabsContent: typeof import('./../components/ui/tabs/TabsContent.vue')['default']
     TabsList: typeof import('./../components/ui/tabs/TabsList.vue')['default']
@@ -212,5 +213,9 @@ declare module 'vue' {
     TreeRoot: typeof import('./../components/ui/tree/TreeRoot.vue')['default']
     TreeVirtualizer: typeof import('./../components/ui/tree/TreeVirtualizer.vue')['default']
     UndoRedoButton: typeof import('./../components/tiptap/undo-redo/UndoRedoButton.vue')['default']
+    ZoomButton: typeof import('./../components/tiptap/zoom/ZoomButton.vue')['default']
+    ZoomControls: typeof import('./../components/tiptap/zoom/ZoomControls.vue')['default']
+    ZoomInput: typeof import('./../components/tiptap/zoom/ZoomInput.vue')['default']
+    ZoomSliderControls: typeof import('./../components/tiptap/zoom/ZoomSliderControls.vue')['default']
   }
 }

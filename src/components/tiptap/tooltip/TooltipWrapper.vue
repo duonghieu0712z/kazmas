@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TooltipContentProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 
 import { unrefElement } from '@vueuse/core';
@@ -18,10 +19,12 @@ const props = withDefaults(
         showTooltip?: boolean;
         showShortcut?: boolean;
         shortcutKeys?: string[];
+        side?: TooltipContentProps['side'];
     }>(),
     {
         showTooltip: true,
         showShortcut: false,
+        side: 'bottom',
     },
 );
 
@@ -73,7 +76,7 @@ watch(
             <slot />
         </TooltipTrigger>
 
-        <TooltipContent class="flex items-center gap-2" side="bottom">
+        <TooltipContent class="flex items-center gap-2" :side="side">
             <slot name="tooltip" />
             <KbdGroup v-if="showShortcut && shortcutKeys">
                 <Kbd v-for="key in shortcutKeys" :key="key">{{ key }}</Kbd>
