@@ -80,7 +80,7 @@ function handleOpenAutoFocus(event: Event) {
 }
 
 function handleEscapeKeyDown() {
-    restoreTriggerFocus = !openedWithPointer;
+    restoreTriggerFocus = true;
 }
 
 function handleCloseAutoFocus(event: Event) {
