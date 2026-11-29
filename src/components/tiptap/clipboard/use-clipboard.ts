@@ -54,7 +54,7 @@ function createCutTransaction(state: EditorState) {
     }
 }
 
-function tryPaste(editor: Editor, { html, text }: EditorClipboardContent, allowMarks = true) {
+function tryPaste(editor: Editor, { html, text }: EditorClipboardContent, plain = false) {
     const view = editor.view;
     const inCodeBlock = view.state.selection.$from.parent.type.spec.code;
     const shouldPasteHtml = Boolean(html && (!inCodeBlock || !text));
@@ -69,7 +69,24 @@ function tryPaste(editor: Editor, { html, text }: EditorClipboardContent, allowM
     const event = new ClipboardEvent('paste', { clipboardData: data, cancelable: true });
     let failed = false;
     const transaction = editor.captureTransaction(() => {
+        const handlePaste = view.props.handlePaste;
+
         try {
+            if (plain) {
+                view.setProps({
+                    handlePaste: (pasteView, _event, slice) => {
+                        pasteView.dispatch(
+                            pasteView.state.tr
+                                .replaceSelection(slice)
+                                .scrollIntoView()
+                                .setMeta('paste', true)
+                                .setMeta('uiEvent', 'paste'),
+                        );
+                        return true;
+                    },
+                });
+            }
+
             if (shouldPasteHtml) {
                 view.pasteHTML(html, event);
             } else {
@@ -77,6 +94,10 @@ function tryPaste(editor: Editor, { html, text }: EditorClipboardContent, allowM
             }
         } catch {
             failed = true;
+        } finally {
+            if (plain) {
+                view.setProps({ handlePaste });
+            }
         }
     });
 
@@ -94,7 +115,7 @@ function tryPaste(editor: Editor, { html, text }: EditorClipboardContent, allowM
     });
 
     const changedMarks =
-        allowMarks &&
+        !plain &&
         transaction.steps.every(
             (step) =>
                 step instanceof AddMarkStep ||
@@ -114,7 +135,7 @@ function tryPaste(editor: Editor, { html, text }: EditorClipboardContent, allowM
 
 function paste(editor: Editor, content: EditorClipboardContent, plain: boolean) {
     if (plain) {
-        return Boolean(content.text) && tryPaste(editor, { html: '', text: content.text }, false);
+        return Boolean(content.text) && tryPaste(editor, { html: '', text: content.text }, true);
     }
 
     if (!content.html && !content.text) {

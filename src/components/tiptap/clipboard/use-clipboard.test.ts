@@ -156,11 +156,20 @@ describe('editor clipboard', () => {
         expect(second.getText()).toBe('Second');
     });
 
-    it('links the selected text when pasting a URL and supports undo', async () => {
+    it('replaces plain-pasted URLs and preserves regular paste linking with undo', async () => {
         const editor = createEditor('<p>Selected text</p>');
         editor.commands.setTextSelection({ from: 1, to: 14 });
-        const clipboard = mountClipboard(editor, 'paste');
         const url = 'https://example.com/';
+        const plainClipboard = mountClipboard(editor, 'pastePlain');
+        tauri.readClipboard.mockResolvedValueOnce({ status: 'ok', data: { html: '', text: url } });
+
+        expect(await plainClipboard.handleAction()).toBe(true);
+        expect(editor.getText()).toBe(url);
+        expect(editor.commands.undo()).toBe(true);
+        expect(editor.getHTML()).toBe('<p>Selected text</p>');
+
+        editor.commands.setTextSelection({ from: 1, to: 14 });
+        const clipboard = mountClipboard(editor, 'paste');
         tauri.readClipboard.mockResolvedValueOnce({ status: 'ok', data: { html: '', text: url } });
 
         expect(await clipboard.handleAction()).toBe(true);
@@ -191,6 +200,47 @@ describe('editor clipboard', () => {
         await expect(clipboard.handleAction()).rejects.toThrow('no content');
         expect(editor.state.doc).toBe(doc);
         expect(editor.state.selection.eq(selection)).toBe(true);
+    });
+
+    it.each([
+        {
+            content: '<p>Before After</p>',
+            from: 8,
+            to: 8,
+            text: 'https://example.com/',
+            expectedText: 'Before https://example.com/After',
+        },
+        {
+            content: '<p>Selected text</p>',
+            from: 1,
+            to: 14,
+            text: 'First\r\nSecond <value>',
+            expectedHtml: '<p>First</p><p>Second &lt;value&gt;</p>',
+        },
+        {
+            content: '<pre><code>Selected text</code></pre><p></p>',
+            from: 1,
+            to: 14,
+            text: 'First\r\nhttps://example.com/',
+            expectedHtml: '<pre><code>First\nhttps://example.com/</code></pre><p></p>',
+        },
+    ])('pastes plain text "$text" at $from:$to and supports undo', async (scenario) => {
+        const editor = createEditor(scenario.content);
+        editor.commands.setTextSelection({ from: scenario.from, to: scenario.to });
+        const clipboard = mountClipboard(editor, 'pastePlain');
+        tauri.readClipboard.mockResolvedValueOnce({
+            status: 'ok',
+            data: { html: '<p><strong>Ignored</strong></p>', text: scenario.text },
+        });
+
+        expect(await clipboard.handleAction()).toBe(true);
+        if (scenario.expectedHtml) {
+            expect(editor.getHTML()).toBe(scenario.expectedHtml);
+        } else {
+            expect(editor.getText()).toBe(scenario.expectedText);
+        }
+        expect(editor.commands.undo()).toBe(true);
+        expect(editor.getHTML()).toBe(scenario.content);
     });
 
     it.each([
