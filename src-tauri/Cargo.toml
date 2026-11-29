@@ -19,6 +19,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 desktop-tests = ["dep:tauri-plugin-wdio", "dep:tauri-plugin-wdio-webdriver"]
 
 [dependencies]
+arboard = { version = "3.7.0", default-features = false, features = ["wayland-data-control"] }
 chrono = { version = "0.4.45", features = ["serde"] }
 font-kit = "0.14.3"
 log = "0.4.35"

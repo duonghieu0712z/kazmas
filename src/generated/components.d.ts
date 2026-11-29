@@ -34,6 +34,7 @@ declare module 'vue' {
     ButtonGroupSeparator: typeof import('./../components/ui/button-group/ButtonGroupSeparator.vue')['default']
     ButtonGroupText: typeof import('./../components/ui/button-group/ButtonGroupText.vue')['default']
     CharacterCountIndicator: typeof import('./../components/tiptap/character-count/CharacterCountIndicator.vue')['default']
+    ClipboardButton: typeof import('./../components/tiptap/clipboard/ClipboardButton.vue')['default']
     CodeBlockButton: typeof import('./../components/tiptap/code-block/CodeBlockButton.vue')['default']
     ColorPicker: typeof import('./../components/ui/color/ColorPicker.vue')['default']
     ColorPopover: typeof import('./../components/ui/color/ColorPopover.vue')['default']

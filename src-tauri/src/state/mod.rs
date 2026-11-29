@@ -1,4 +1,5 @@
 mod app;
+mod clipboard;
 #[cfg(target_os = "macos")]
 mod menu;
 mod project;

@@ -137,7 +137,7 @@ onBeforeUnmount(async () => {
             :options="options"
             :read-only="readOnly"
         >
-            <EditorToolbar v-if="!readOnly" />
+            <EditorToolbar :active="active" :read-only="readOnly" />
 
             <ScrollArea class="min-h-0 min-w-0 flex-1 overflow-hidden" orientation="both">
                 <div class="flex min-h-full w-full min-w-max items-stretch justify-center p-2">

@@ -1,7 +1,10 @@
 import type { Node } from '@tiptap/pm/model';
+import type { EditorState } from '@tiptap/pm/state';
 import type { Editor } from '@tiptap/vue-3';
 
-import { isNodeSelection } from '@tiptap/vue-3';
+import { closeHistory } from '@tiptap/pm/history';
+import { NodeSelection, Selection } from '@tiptap/pm/state';
+import { isNodeSelection, isTextSelection } from '@tiptap/vue-3';
 
 export function isMarkInSchema(editor: Editor | null, markName: string) {
     if (!editor?.schema) {
@@ -52,6 +55,45 @@ export function isNodeTypeSelected(editor: Editor | null, types: string[] = []) 
     }
 
     return false;
+}
+
+export function getNodeSelection(selection: Selection) {
+    if (isNodeSelection(selection)) {
+        return selection;
+    }
+
+    if (isTextSelection(selection) && selection.$cursor?.parent.isTextblock) {
+        const { $cursor } = selection;
+        if ($cursor.depth > 0) {
+            return NodeSelection.create($cursor.doc, $cursor.before());
+        }
+    }
+}
+
+export function createDeleteTransaction(state: EditorState, selection: NodeSelection) {
+    const { tr } = state;
+    const { from, $from, node } = selection;
+
+    const { parent } = $from;
+    const index = $from.index();
+    const remaining = parent.content.cut($from.parentOffset + node.nodeSize);
+    const replacement = parent.contentMatchAt(index).fillBefore(remaining, true);
+    if (!replacement || !parent.canReplace(index, index + 1, replacement)) {
+        return;
+    }
+
+    tr.replaceWith(from, from + node.nodeSize, replacement);
+    if (!tr.docChanged) {
+        return;
+    }
+
+    const $position = tr.doc.resolve(from);
+    const cursor =
+        Selection.findFrom($position, 1, true) ??
+        Selection.findFrom($position, -1, true) ??
+        Selection.near($position);
+
+    return closeHistory(tr.setSelection(cursor)).scrollIntoView();
 }
 
 export function isValidPosition(pos?: number): pos is number {
