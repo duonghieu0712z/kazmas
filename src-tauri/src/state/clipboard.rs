@@ -12,10 +12,15 @@ pub(crate) struct ClipboardManager {
 impl ClipboardManager {
     pub(crate) fn read(&self) -> KazmasResult<(String, String)> {
         self.access(|clipboard| {
-            let html = read_format(clipboard.get().html())?;
-            let text = read_format(clipboard.get_text())?;
+            let html = read_format(clipboard.get().html());
+            let text = read_format(clipboard.get_text());
 
-            Ok((html, text))
+            match (html, text) {
+                (Ok(html), Ok(text)) => Ok((html, text)),
+                (Ok(html), Err(_)) if !html.is_empty() => Ok((html, String::new())),
+                (Err(_), Ok(text)) if !text.is_empty() => Ok((String::new(), text)),
+                (Err(error), _) | (_, Err(error)) => Err(error),
+            }
         })
     }
 
