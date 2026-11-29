@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import ColorSwatch from './ColorSwatch.vue';
 
 const props = defineProps<{ disabled?: boolean; initialColor?: string }>();
-const emits = defineEmits<{ select: [color: string] }>();
+const emits = defineEmits<{ pointerEnd: []; select: [color: string] }>();
 
 const color = ref(formatHex(props.initialColor) ?? '#000000');
 const hexInput = ref(color.value);
@@ -89,7 +89,11 @@ function handleSliderColor(value: Color) {
             @update:color="handleAreaColor"
             @update:model-value="color = $event"
         >
-            <ColorAreaArea class="relative h-28 w-full rounded-sm" :style="style">
+            <ColorAreaArea
+                class="relative h-28 w-full rounded-sm"
+                :style="style"
+                @pointerup="emits('pointerEnd')"
+            >
                 <ColorAreaThumb
                     :class="[
                         'size-3 rounded-full border-2 outline-none',
@@ -106,6 +110,7 @@ function handleSliderColor(value: Color) {
             color-space="hsb"
             :disabled="disabled"
             :model-value="color"
+            @pointerup="emits('pointerEnd')"
             @update:color="handleSliderColor"
             @update:model-value="handleSliderUpdate"
         >
@@ -138,6 +143,7 @@ function handleSliderColor(value: Color) {
                 size="icon"
                 variant="ghost"
                 @click="handleSelect"
+                @mousedown.prevent
             >
                 <CheckIcon aria-hidden="true" />
             </Button>

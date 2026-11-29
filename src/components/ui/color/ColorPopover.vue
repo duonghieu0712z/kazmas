@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ToggleProps } from '@/components/ui/toggle';
+import type { FocusOutsideEvent } from 'reka-ui';
 
 import { ChevronDownIcon, EraserIcon } from '@lucide/vue';
 import { ref, useId, watch } from 'vue';
@@ -23,7 +24,11 @@ const props = defineProps<{
     removeColor: () => boolean;
 }>();
 
-const emits = defineEmits<{ toggle: [] }>();
+const emits = defineEmits<{
+    applied: [];
+    focusOutside: [event: FocusOutsideEvent];
+    toggle: [];
+}>();
 
 const open = defineModel<boolean>('open', { default: false });
 const tooltipOpen = ref(false);
@@ -31,6 +36,7 @@ const popupId = useId();
 const paletteTriggerId = useId();
 
 let applied = false;
+let openedWithPointer = false;
 let restoreTriggerFocus = false;
 
 watch(
@@ -59,23 +65,37 @@ function handleRemove() {
     }
 }
 
-function handlePaletteClick() {
-    restoreTriggerFocus = open.value;
+function handlePaletteClick(event: MouseEvent) {
+    if (open.value) {
+        restoreTriggerFocus = event.detail === 0;
+    } else {
+        openedWithPointer = event.detail > 0;
+    }
+}
+
+function handleOpenAutoFocus(event: Event) {
+    if (openedWithPointer) {
+        event.preventDefault();
+    }
 }
 
 function handleEscapeKeyDown() {
-    restoreTriggerFocus = true;
+    restoreTriggerFocus = !openedWithPointer;
 }
 
 function handleCloseAutoFocus(event: Event) {
     if (applied) {
         event.preventDefault();
+        emits('applied');
     } else if (restoreTriggerFocus) {
         event.preventDefault();
         document.getElementById(paletteTriggerId)?.focus({ preventScroll: true });
+    } else if (openedWithPointer) {
+        event.preventDefault();
     }
 
     applied = false;
+    openedWithPointer = false;
     restoreTriggerFocus = false;
 }
 </script>
@@ -149,6 +169,8 @@ function handleCloseAutoFocus(event: Event) {
             class="w-auto p-1"
             @close-auto-focus="handleCloseAutoFocus"
             @escape-key-down="handleEscapeKeyDown"
+            @focus-outside="emits('focusOutside', $event)"
+            @open-auto-focus="handleOpenAutoFocus"
         >
             <ButtonGroup
                 class="items-center has-[>[data-slot=button-group]]:gap-0.5"
