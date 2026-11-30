@@ -74,7 +74,7 @@
         "@tailwindcss/typography": "^0.5.20",
         "@tailwindcss/vite": "^4.3.5",
         "@tauri-apps/cli": "^2.12.4",
-        "@tsconfig/node24": "^24.0.6",
+        "@tsconfig/node26": "^26.0.2",
         "@types/culori": "^4.0.1",
         "@types/mocha": "^10.0.10",
         "@types/node": "^26.6.11",
