@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 
+import { dismissErrorToast, showErrorToast } from '@/components/ui/toast';
 import { flushDocumentSaves } from '@/lib/document-saves';
 import { useNodeStore } from '@/stores/nodes';
 import { useWorldStore } from '@/stores/world';
@@ -12,6 +13,11 @@ import { useWorldStore } from '@/stores/world';
 import { deferred, node } from '../../../tests/support/fixtures';
 import { tauri } from '../../../tests/unit/tauri';
 import Editor from './Editor.vue';
+
+vi.mock('@/components/ui/toast', () => ({
+    showErrorToast: vi.fn(),
+    dismissErrorToast: vi.fn(),
+}));
 
 vi.mock('./options', () => ({ createEditorExtensions: () => [] }));
 vi.mock('./EditorToolbar.vue', () => ({ default: { template: '<div />' } }));
@@ -46,6 +52,15 @@ describe('editor persistence', () => {
         options.onUpdate?.({
             editor: { getJSON: () => ({ type: 'doc', content: [{ type: 'text', text }] }) },
         } as unknown as Parameters<EditorOptions['onUpdate']>[0]);
+    };
+
+    const expectErrorToast = (message: string) => {
+        expect(showErrorToast).toHaveBeenLastCalledWith(
+            expect.any(String),
+            'Document error',
+            message,
+        );
+        return vi.mocked(showErrorToast).mock.lastCall![0];
     };
 
     it('marks the world dirty immediately and persists the last edit after 700ms', async () => {
@@ -148,14 +163,14 @@ describe('editor persistence', () => {
         await flushPromises();
 
         expect(wrapper.emitted('error:save')).toHaveLength(1);
-        expect(wrapper.get('[role="alert"]').text()).toBe('Document could not be saved.');
+        const toastId = expectErrorToast('Document could not be saved.');
         await wrapper.setProps({ active: true });
         await wrapper.setProps({ active: false });
         await flushPromises();
 
         expect(tauri.updateDocument).toHaveBeenCalledTimes(2);
         expect(tauri.updateDocument.mock.calls[1]).toEqual(tauri.updateDocument.mock.calls[0]);
-        expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+        expect(dismissErrorToast).toHaveBeenCalledWith(toastId);
     });
 
     it('rejects closing after a failed save and allows a successful retry', async () => {
@@ -165,9 +180,9 @@ describe('editor persistence', () => {
         tauri.updateDocument.mockResolvedValueOnce({ status: 'error', error: 'disk full' });
 
         expect(await wrapper.vm.prepareClose()).toBe(false);
-        expect(wrapper.get('[role="alert"]').text()).toBe('Document could not be saved.');
+        const toastId = expectErrorToast('Document could not be saved.');
         expect(await wrapper.vm.prepareClose()).toBe(true);
-        expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+        expect(dismissErrorToast).toHaveBeenCalledWith(toastId);
         expect(tauri.updateDocument).toHaveBeenCalledTimes(2);
     });
 
@@ -178,7 +193,10 @@ describe('editor persistence', () => {
         tauri.getDocument.mockResolvedValue(result);
         const wrapper = createEditor();
         await flushPromises();
-        expect(wrapper.get('[role="alert"]').text()).toBe('Document could not be loaded.');
+        const toastId = expectErrorToast('Document could not be loaded.');
+        expect(wrapper.findComponent(provider).exists()).toBe(false);
+        wrapper.unmount();
+        expect(dismissErrorToast).toHaveBeenCalledWith(toastId);
         expect(tauri.updateDocument).not.toHaveBeenCalled();
     });
 
@@ -189,8 +207,12 @@ describe('editor persistence', () => {
         tauri.updateDocument.mockResolvedValueOnce({ status: 'error', error: 'disk full' });
         edit(wrapper, 'retry content');
         await vi.advanceTimersByTimeAsync(700);
-        expect(wrapper.get('[role="alert"]').text()).toBe('Document could not be saved.');
+        const toastId = expectErrorToast('Document could not be saved.');
         await flushDocumentSaves();
         expect(tauri.updateDocument).toHaveBeenCalledTimes(2);
+        expect(tauri.updateDocument.mock.calls[1]).toEqual(tauri.updateDocument.mock.calls[0]);
+        expect(await wrapper.vm.prepareClose()).toBe(true);
+        await flushPromises();
+        expect(dismissErrorToast).toHaveBeenCalledWith(toastId);
     });
 });

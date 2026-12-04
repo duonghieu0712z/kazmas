@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { showWorldError } from '@/lib/world-notifications';
 import { useWorldStore } from '@/stores/world';
 
 import { deferred } from '../../tests/support/fixtures';
@@ -15,6 +16,7 @@ const handlers = vi.hoisted(() => ({
     close: vi.fn(),
     about: vi.fn(),
 }));
+vi.mock('@/lib/world-notifications', () => ({ showWorldError: vi.fn() }));
 vi.mock('@/lib/document-saves', () => ({ flushDocumentSaves: handlers.flush }));
 vi.mock('@/actions/world', () => ({
     newWorld: handlers.create,
@@ -67,5 +69,36 @@ describe('menu command ordering', () => {
         await executeMenuCommand('new-world');
         expect(handlers.create).toHaveBeenCalledTimes(1);
         expect(tauri.executeMenuCommand).not.toHaveBeenCalled();
+    });
+
+    it('ignores menu actions while a world transition is pending', async () => {
+        useWorldStore().isTransitioning = true;
+        await executeMenuCommand('close-window');
+        await executeMenuCommand('save');
+        await executeMenuCommand('new-world');
+        expect(handlers.flush).not.toHaveBeenCalled();
+        expect(handlers.create).not.toHaveBeenCalled();
+        expect(tauri.executeMenuCommand).not.toHaveBeenCalled();
+    });
+
+    it('rechecks the transition lock after waiting for document writes', async () => {
+        const pending = deferred<void>();
+        handlers.flush.mockReturnValueOnce(pending.promise);
+        const saving = executeMenuCommand('save');
+        await flushPromises();
+        useWorldStore().isTransitioning = true;
+        pending.resolve();
+        await saving;
+        expect(tauri.executeMenuCommand).not.toHaveBeenCalled();
+    });
+
+    it('shows a notification and cancels closing the window after a document write fails', async () => {
+        handlers.flush.mockRejectedValueOnce(new Error('Write failed'));
+        await executeMenuCommand('close-window');
+        expect(tauri.executeMenuCommand).not.toHaveBeenCalled();
+        expect(showWorldError).toHaveBeenCalledWith(
+            'Document Save Failed',
+            'Your draft is still open. Try again.',
+        );
     });
 });

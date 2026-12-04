@@ -12,22 +12,23 @@ defineOptions({
 });
 
 const props = withDefaults(
-    defineProps<ComboboxContentProps & { class?: HTMLAttributes['class'] }>(),
+    defineProps<ComboboxContentProps & { class?: HTMLAttributes['class']; portal?: boolean }>(),
     {
         position: 'popper',
         align: 'center',
         sideOffset: 4,
+        portal: true,
     },
 );
 const emits = defineEmits<ComboboxContentEmits>();
 
-const delegatedProps = reactiveOmit(props, 'class');
+const delegatedProps = reactiveOmit(props, 'class', 'portal');
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
 </script>
 
 <template>
-    <ComboboxPortal>
+    <ComboboxPortal :disabled="!portal">
         <ComboboxContent
             v-bind="{ ...$attrs, ...forwarded }"
             :class="

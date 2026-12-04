@@ -130,3 +130,48 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(overlay).toBeHidden();
     });
 }
+
+test('CSS variable swatches resolve contrast and update when the theme palette changes', async ({
+    page,
+    workspace,
+}) => {
+    const warnings: string[] = [];
+    page.on('console', (message) => {
+        if (message.type() === 'warning') {
+            warnings.push(message.text());
+        }
+    });
+    await workspace.open();
+    await page.getByRole('button', { name: 'Highlight colors', exact: true }).click();
+    const palette = page.getByRole('dialog', { name: 'Highlight colors', exact: true });
+    const swatch = palette
+        .getByRole('button', { name: 'Yellow highlight', exact: true })
+        .locator('[data-slot="color-swatch"]');
+    await expect(swatch).toHaveAttribute('data-color-contrast', /light|dark/);
+    const initialBackground = await swatch.evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+    );
+    await page.evaluate(() => document.documentElement.classList.toggle('dark'));
+    await expect
+        .poll(() => swatch.evaluate((element) => getComputedStyle(element).backgroundColor))
+        .not.toBe(initialBackground);
+    for (const [color, contrast] of [
+        ['#ffffff', 'dark'],
+        ['#000000', 'light'],
+    ] as const) {
+        await page.evaluate((value) => {
+            document.documentElement.style.setProperty('--highlight-yellow-background', value);
+        }, color);
+        await expect
+            .poll(() =>
+                swatch.evaluate((element) =>
+                    element.style.getPropertyValue('--reka-color-swatch-color'),
+                ),
+            )
+            .toBe(color);
+        await expect(swatch).toHaveAttribute('data-color-contrast', contrast);
+    }
+    expect(
+        warnings.filter((message) => message.includes('Unable to resolve contrast color')),
+    ).toEqual([]);
+});

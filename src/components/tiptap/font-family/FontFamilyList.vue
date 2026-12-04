@@ -34,7 +34,13 @@ const menuFonts = computed(() => {
 </script>
 
 <template>
-    <ComboboxList align="start" aria-label="Font family" class="w-50" :side-offset="2">
+    <ComboboxList
+        align="start"
+        aria-label="Font family"
+        class="w-50"
+        :portal="false"
+        :side-offset="2"
+    >
         <ComboboxInput
             aria-label="Search fonts"
             autocomplete="off"

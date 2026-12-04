@@ -107,12 +107,18 @@ pub(super) async fn close_world(
     if let Some(window_id) = parse_window_label(window.label())?
         && let Some(project_id) = registry.close_project(window_id).await
     {
-        state.project_manager().close_project(project_id).await?;
+        if let Err(error) = state.project_manager().close_project(project_id).await {
+            log::warn!("failed to clean up closed world {project_id}: {error}");
+        }
+
         #[cfg(target_os = "macos")]
-        state
+        if let Err(error) = state
             .menu_manager()
             .set_project_commands_enabled(false)
-            .await?;
+            .await
+        {
+            log::warn!("failed to update menus after closing world {project_id}: {error}");
+        }
     }
     Ok(())
 }

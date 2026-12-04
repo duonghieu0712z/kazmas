@@ -1,7 +1,10 @@
+import type { ToastType } from '@/components/ui/toast';
 import type { MenuCommand, UpdateNodeDto_Deserialize } from '@/generated/bindings';
 
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
+
+import { showToast } from '@/components/ui/toast';
 
 import { manifest, node } from '../support/fixtures';
 
@@ -410,6 +413,8 @@ mockIPC(
 const bridge = {
     calls,
     documents,
+    notify: (id: string, type: ToastType, title: string, description: string) =>
+        showToast(id, type, title, description),
     menuCommand: (command: MenuCommand) => emit('menu-command', command),
     releaseDocument: (nodeId: string) => {
         const release = pendingDocuments.get(nodeId);

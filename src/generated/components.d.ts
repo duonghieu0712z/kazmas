@@ -11,6 +11,8 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    Alert: typeof import('./../components/ui/alert/Alert.vue')['default']
+    AlertDescription: typeof import('./../components/ui/alert/AlertDescription.vue')['default']
     AlertDialog: typeof import('./../components/ui/alert-dialog/AlertDialog.vue')['default']
     AlertDialogAction: typeof import('./../components/ui/alert-dialog/AlertDialogAction.vue')['default']
     AlertDialogCancel: typeof import('./../components/ui/alert-dialog/AlertDialogCancel.vue')['default']
@@ -20,6 +22,7 @@ declare module 'vue' {
     AlertDialogHeader: typeof import('./../components/ui/alert-dialog/AlertDialogHeader.vue')['default']
     AlertDialogTitle: typeof import('./../components/ui/alert-dialog/AlertDialogTitle.vue')['default']
     AlertDialogTrigger: typeof import('./../components/ui/alert-dialog/AlertDialogTrigger.vue')['default']
+    AlertTitle: typeof import('./../components/ui/alert/AlertTitle.vue')['default']
     BlockquoteButton: typeof import('./../components/tiptap/blockquote/BlockquoteButton.vue')['default']
     Breadcrumb: typeof import('./../components/ui/breadcrumb/Breadcrumb.vue')['default']
     BreadcrumbEllipsis: typeof import('./../components/ui/breadcrumb/BreadcrumbEllipsis.vue')['default']
@@ -202,6 +205,8 @@ declare module 'vue' {
     TextColorGroup: typeof import('./../components/tiptap/color/TextColorGroup.vue')['default']
     TextColorPopover: typeof import('./../components/tiptap/color/TextColorPopover.vue')['default']
     TextColorPreset: typeof import('./../components/tiptap/color/TextColorPreset.vue')['default']
+    ToastDescription: typeof import('./../components/ui/toast/ToastDescription.vue')['default']
+    ToastViewport: typeof import('./../components/ui/toast/ToastViewport.vue')['default']
     Toggle: typeof import('./../components/ui/toggle/Toggle.vue')['default']
     Toolbar: typeof import('./../components/tiptap/toolbar/Toolbar.vue')['default']
     Tooltip: typeof import('./../components/ui/tooltip/Tooltip.vue')['default']

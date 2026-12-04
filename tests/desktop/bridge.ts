@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import { closeWorld } from '@/actions/world';
 import { commands } from '@/generated/bindings';
@@ -55,6 +56,7 @@ const bridge = {
         useWorldStore().clearManifest();
         await useWorldStore().waitForNodes();
     },
+    requestWindowClose: () => getCurrentWindow().close(),
     close: closeWorld,
     newWindow: () => executeMenuCommand('new-window'),
     save: () => executeMenuCommand('save'),

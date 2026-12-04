@@ -156,7 +156,9 @@ test('document read errors are visible without mounting an empty editor', async 
     workspace,
 }) => {
     await workspace.open('load-error');
-    await expect(page.getByRole('alert')).toHaveText('Document could not be loaded.');
+    await expect(page.locator('[data-sonner-toast] [data-description]')).toHaveText(
+        'Document could not be loaded.',
+    );
     await expect(page.locator('.tiptap:visible')).toHaveCount(0);
 });
 
@@ -164,7 +166,9 @@ test('failed document writes remain available for retry', async ({ page, workspa
     await workspace.open('save-error');
     await expect(page.locator('.tiptap:visible')).toBeVisible();
     await page.locator('.tiptap:visible').fill('Retained after write failure');
-    await expect(page.getByRole('alert')).toHaveText('Document could not be saved.');
+    await expect(page.locator('[data-sonner-toast] [data-description]')).toHaveText(
+        'Document could not be saved.',
+    );
     await expect
         .poll(() => page.evaluate(() => window.__kazmasTest.documents.get('entry-a')))
         .not.toContain('Retained after write failure');
@@ -186,8 +190,10 @@ test('a failed save on tab switch reveals the editor and retries the pending wri
         'aria-selected',
         'true',
     );
-    await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveText('Document could not be saved.');
+    await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+    await expect(page.locator('[data-sonner-toast] [data-description]')).toHaveText(
+        'Document could not be saved.',
+    );
     await expect(page.locator('.tiptap:visible')).toHaveText(
         'Retained after inactive write failure',
     );
@@ -204,7 +210,7 @@ test('a failed save on tab switch reveals the editor and retries the pending wri
     await expect(page.locator('.tiptap:visible')).toHaveText(
         'Retained after inactive write failure',
     );
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
 });
 
 test('a delayed document response does not replace the current editor', async ({

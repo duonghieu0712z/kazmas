@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import { browser, $, $$, expect } from '@wdio/globals';
@@ -159,9 +159,10 @@ describe('desktop world lifecycle with real SQLite and packages', () => {
 
     beforeEach(async () => {
         owner = await browser.getWindowHandle();
-        await browser.waitUntil(() => browser.execute(() => Boolean(window.__kazmasDesktopTest)), {
-            timeout: 30000,
-        });
+        await browser.waitUntil(
+            () => browser.execute(async () => Boolean(window.__kazmasDesktopTest)),
+            { timeout: 30000 },
+        );
         const manuscript = activityButton('Manuscript');
         if ((await manuscript.getAttribute('data-active')) !== 'true') {
             await manuscript.click();
@@ -378,14 +379,16 @@ describe('desktop world lifecycle with real SQLite and packages', () => {
     it('creates nested sidebar items and preserves their parents after reopening', async () => {
         await $(
             '//*[@data-slot="sidebar-header"][.//span[text()="Manuscript"]]//button[@aria-label="New folder"]',
-        ).click();
+        ).click({ button: 'left' });
+        await $('input[aria-label="New item name"]').waitForDisplayed();
         await $('input[aria-label="New item name"]').setValue('  New folder  ');
         await browser.keys('Enter');
         const folder = await $('//*[@role="treeitem"][contains(., "New folder")]');
         await expect(folder).toHaveAttribute('aria-selected', 'true');
         await expect(folder).toHaveAttribute('aria-level', '1');
 
-        await $('button[aria-label="New manuscript entry"]').click();
+        await $('button[aria-label="New manuscript entry"]').click({ button: 'left' });
+        await $('input[aria-label="New item name"]').waitForDisplayed();
         await $('input[aria-label="New item name"]').setValue('  New chapter  ');
         await browser.keys('Enter');
         const entry = await $('//*[@role="treeitem"][normalize-space(.)="New chapter"]');
@@ -397,7 +400,8 @@ describe('desktop world lifecycle with real SQLite and packages', () => {
         await editor.setValue('Nested chapter content');
         await expectDocumentText('Nested chapter content');
 
-        await $('button[aria-label="New manuscript entry"]').click();
+        await $('button[aria-label="New manuscript entry"]').click({ button: 'left' });
+        await $('input[aria-label="New item name"]').waitForDisplayed();
         await $('input[aria-label="New item name"]').setValue('Sibling chapter');
         await browser.keys('Enter');
         const sibling = await $('//*[@role="treeitem"][normalize-space(.)="Sibling chapter"]');
@@ -442,8 +446,9 @@ describe('desktop world lifecycle with real SQLite and packages', () => {
             }
             await $(
                 `//*[@data-slot="sidebar-header"][.//span[text()="${section}"]]//button[@aria-label="New folder"]`,
-            ).click();
+            ).click({ button: 'left' });
             const folderName = `Discarded ${section}`;
+            await $('input[aria-label="New item name"]').waitForDisplayed();
             await $('input[aria-label="New item name"]').setValue(folderName);
             await browser.keys('Enter');
             const folder = await $(
@@ -587,7 +592,7 @@ describe('desktop world lifecycle with real SQLite and packages', () => {
         try {
             await browser.switchToWindow(other);
             await browser.waitUntil(() =>
-                browser.execute(() => Boolean(window.__kazmasDesktopTest)),
+                browser.execute(async () => Boolean(window.__kazmasDesktopTest)),
             );
             expect(await browser.execute(() => window.__kazmasDesktopTest.world())).toBeNull();
             await browser.execute(
@@ -603,6 +608,150 @@ describe('desktop world lifecycle with real SQLite and packages', () => {
         } finally {
             await closeTestWindow(other);
             await browser.switchToWindow(owner);
+        }
+    });
+
+    const createClosingWindow = async () => {
+        await browser.execute(async () => await window.__kazmasDesktopTest.save());
+        const before = await browser.getWindowHandles();
+        await browser.execute(async () => await window.__kazmasDesktopTest.newWindow());
+        await browser.waitUntil(async () =>
+            (await browser.getWindowHandles()).some((handle) => !before.includes(handle)),
+        );
+        const other = (await browser.getWindowHandles()).find(
+            (handle) => !before.includes(handle),
+        )!;
+        await browser.switchToWindow(other);
+        await browser.waitUntil(() =>
+            browser.execute(async () => Boolean(window.__kazmasDesktopTest)),
+        );
+        const worldName = `Closing-${randomUUID()}`;
+        const directory = process.env.KAZMAS_TEST_DATA_DIR!;
+        await browser.execute(
+            async (title, path) => await window.__kazmasDesktopTest.create(title, path),
+            worldName,
+            directory,
+        );
+        await browser.execute(async () => await window.__kazmasDesktopTest.entry('Chapter A'));
+        await $('[role="tabpanel"][data-state="active"] .tiptap').setValue('Saved baseline');
+        await browser.execute(async () => await window.__kazmasDesktopTest.save());
+        return { other, path: resolve(directory, `${worldName}.kazmas`) };
+    };
+
+    const returnFromClosedWindow = async (other: string) => {
+        await browser.waitUntil(async () => !(await browser.getWindowHandles()).includes(other));
+        await browser.switchToWindow(owner);
+    };
+
+    const cleanupClosingWindow = async (other: string) => {
+        if ((await browser.getWindowHandles()).includes(other)) {
+            await browser.switchToWindow(other);
+            await browser.execute(async () => await window.__kazmasDesktopTest.reset());
+            await closeTestWindow(other);
+        }
+        await browser.switchToWindow(owner);
+    };
+
+    it('cancels native window closing, ignores duplicate requests, and saves on retry', async () => {
+        const { other, path } = await createClosingWindow();
+        try {
+            await $('[role="tabpanel"][data-state="active"] .tiptap').setValue(
+                'Native close draft',
+            );
+            await browser.execute(
+                async () => await window.__kazmasDesktopTest.requestWindowClose(),
+            );
+            await $('[role="alertdialog"]').waitForDisplayed();
+            await browser.execute(
+                async () => await window.__kazmasDesktopTest.requestWindowClose(),
+            );
+            expect(await $$('[role="alertdialog"]')).toHaveLength(1);
+            await $('button=Cancel').click();
+            expect(await browser.getWindowHandles()).toContain(other);
+            await expectDocumentText('Native close draft');
+            expect(await browser.execute(() => window.__kazmasDesktopTest.isDirty())).toBe(true);
+            await browser.execute(
+                async () => await window.__kazmasDesktopTest.requestWindowClose(),
+            );
+            await $('[role="alertdialog"]').waitForDisplayed();
+            await $('button=Save').click();
+            await returnFromClosedWindow(other);
+            await browser.execute(
+                async (target) => await window.__kazmasDesktopTest.open(target),
+                path,
+            );
+            await openChapterA();
+            await expectDocumentText('Native close draft');
+        } finally {
+            await cleanupClosingWindow(other);
+        }
+    });
+
+    it('discards changes through native window close and preserves the saved package', async () => {
+        const { other, path } = await createClosingWindow();
+        try {
+            await $('[role="tabpanel"][data-state="active"] .tiptap').setValue(
+                'Discard this draft',
+            );
+            await browser.execute(
+                async () => await window.__kazmasDesktopTest.requestWindowClose(),
+            );
+            await $('[role="alertdialog"]').waitForDisplayed();
+            await $("button=Don't Save").click();
+            await returnFromClosedWindow(other);
+            await browser.execute(
+                async (target) => await window.__kazmasDesktopTest.open(target),
+                path,
+            );
+            await openChapterA();
+            await expectDocumentText('Saved baseline');
+        } finally {
+            await cleanupClosingWindow(other);
+        }
+    });
+
+    it('retains the window, draft, and notification after a native close save fails', async () => {
+        const { other, path } = await createClosingWindow();
+        const backup = `${path}.backup`;
+        await rename(path, backup);
+        await mkdir(path);
+        try {
+            await $('[role="tabpanel"][data-state="active"] .tiptap').setValue(
+                'Retry native close',
+            );
+            await browser.execute(
+                async () => await window.__kazmasDesktopTest.requestWindowClose(),
+            );
+            await $('[role="alertdialog"]').waitForDisplayed();
+            await $('button=Save').click();
+            await expect($('[data-sonner-toast]')).toHaveText(
+                expect.stringContaining('Could not save'),
+            );
+            expect(await browser.getWindowHandles()).toContain(other);
+            await expectDocumentText('Retry native close');
+            await browser.execute(
+                async () => await window.__kazmasDesktopTest.requestWindowClose(),
+            );
+            await $('[role="alertdialog"]').waitForDisplayed();
+            await $('button=Cancel').click();
+            await expect($('[data-sonner-toast]')).toBeDisplayed();
+            await expectDocumentText('Retry native close');
+            await rm(path, { recursive: true });
+            await rename(backup, path);
+            await browser.execute(
+                async () => await window.__kazmasDesktopTest.requestWindowClose(),
+            );
+            await $('[role="alertdialog"]').waitForDisplayed();
+            await $('button=Save').click();
+            await returnFromClosedWindow(other);
+            await browser.execute(
+                async (target) => await window.__kazmasDesktopTest.open(target),
+                path,
+            );
+            await openChapterA();
+            await expectDocumentText('Retry native close');
+        } finally {
+            await cleanupClosingWindow(other);
         }
     });
 });

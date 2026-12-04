@@ -315,3 +315,26 @@ test('document text size scales the whole document and preserves explicit font s
     await expect(editor.locator('span')).toHaveCount(0);
     await expect(editor).toHaveCSS('font-size', '20px');
 });
+
+test('font menus remain reachable by keyboard when repeatedly opened in a narrow toolbar', async ({
+    page,
+    workspace,
+}) => {
+    await workspace.open();
+    await page.setViewportSize({ width: 640, height: 800 });
+    const editor = await selectTarget(page);
+    const font = await showToolbarControl(page, 'Font family');
+    for (let attempt = 0; attempt < 3; attempt++) {
+        await font.click();
+        const input = page.getByRole('combobox', { name: 'Search fonts', exact: true });
+        await expect(input).toBeFocused();
+        await input.fill('jetbrains');
+        const option = page.getByRole('option', { name: 'JetBrains Mono', exact: true });
+        await expect(option).toBeInViewport();
+        await input.press('ArrowDown');
+        await input.press('Enter');
+        await expect(editor).toBeFocused();
+        await expect(font).toHaveText('JetBrains Mono');
+        await expect(page.getByRole('listbox', { name: 'Font family' })).toHaveCount(0);
+    }
+});
