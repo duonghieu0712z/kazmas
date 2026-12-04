@@ -10,6 +10,7 @@ import { useWorkspaceStore } from '@/stores/workspace';
 export const useWorldStore = defineStore('world', () => {
     const manifest = shallowRef<WorldManifestDto | null>(null);
     const dirty = shallowRef(false);
+    const isTransitioning = shallowRef(false);
     const pendingCreations = new Set<Promise<unknown>>();
 
     let initialization: Promise<void> | undefined;
@@ -111,6 +112,7 @@ export const useWorldStore = defineStore('world', () => {
     return {
         manifest,
         isDirty,
+        isTransitioning,
         hasWorld,
         worldName,
         initWorld,

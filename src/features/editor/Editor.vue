@@ -3,6 +3,7 @@ import type { Content } from '@tiptap/vue-3';
 
 import { createEditorOptions } from '@/components/tiptap/editor';
 import { DEFAULT_EDITOR_ZOOM } from '@/components/tiptap/zoom';
+import { dismissErrorToast, showErrorToast } from '@/components/ui/toast';
 import { commands } from '@/generated/bindings';
 import { createDocumentSaveQueue } from '@/lib/document-saves';
 import { useNodeStore } from '@/stores/nodes';
@@ -26,6 +27,7 @@ const nodes = useNodeStore();
 const openedNodeId = computed(() => props.nodeId ?? nodes.openedNodeId);
 
 const saveError = shallowRef<string>();
+const errorToastId = useId();
 const document = shallowRef<{ nodeId: string; content: Content }>();
 const zoom = ref(DEFAULT_EDITOR_ZOOM);
 const editorLayout = useTemplateRef<HTMLElement>('editorLayout');
@@ -33,6 +35,16 @@ const editorLayout = useTemplateRef<HTMLElement>('editorLayout');
 const emptyDocument: Content = { type: 'doc' };
 
 const saves = createDocumentSaveQueue(commands.updateDocument, reportSaveError);
+
+watch(saveError, (message) => {
+    if (message) {
+        showErrorToast(errorToastId, 'Document error', message);
+    } else {
+        dismissErrorToast(errorToastId);
+    }
+});
+
+onUnmounted(() => dismissErrorToast(errorToastId));
 
 function reportSaveError(error: Error) {
     saveError.value = error.message;
@@ -145,9 +157,6 @@ function getFitZoom() {
 
 <template>
     <div class="relative flex h-full min-w-0 flex-col overflow-hidden">
-        <p v-if="saveError" class="px-2 py-1 text-sm text-destructive" role="alert">
-            {{ saveError }}
-        </p>
         <EditorProvider
             v-if="document"
             :key="document.nodeId"

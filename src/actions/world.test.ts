@@ -4,12 +4,13 @@ import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { dismissWorldError, showWorldError } from '@/lib/world-notifications';
 import { AlertDialogButtons, AlertDialogKind, AlertDialogResult } from '@/providers/dialog';
 import { useWorldStore } from '@/stores/world';
 
 import { deferred, manifest } from '../../tests/support/fixtures';
 import { tauri } from '../../tests/unit/tauri';
-import { closeWorld, newWorld, openWorld } from './world';
+import { closeWorld, listenForWindowClose, newWorld, openWorld } from './world';
 
 const dialogs = vi.hoisted(() => ({
     save: vi.fn(),
@@ -18,6 +19,16 @@ const dialogs = vi.hoisted(() => ({
     flush: vi.fn(),
     error: vi.fn(),
 }));
+const windowApi = vi.hoisted(() => ({
+    onCloseRequested: vi.fn(),
+    destroy: vi.fn(),
+}));
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => windowApi }));
+vi.mock('@/lib/world-notifications', () => ({
+    showWorldError: vi.fn(),
+    dismissWorldError: vi.fn(),
+}));
+
 vi.mock('@/dialogs', () => ({
     openSaveWorldDialog: dialogs.save,
     openNewWorldDialog: dialogs.create,
@@ -32,6 +43,8 @@ vi.mock('@/providers/dialog', async (importOriginal) => ({
 describe('world actions', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
+        windowApi.onCloseRequested.mockReset().mockResolvedValue(undefined);
+        windowApi.destroy.mockReset().mockResolvedValue(undefined);
         for (const mock of Object.values(dialogs)) {
             mock.mockReset();
         }
@@ -163,5 +176,102 @@ describe('world actions', () => {
         await openWorld();
         await closeWorld();
         expect(store.worldName).toBe('world-a');
+    });
+
+    const initializeWindow = async () => {
+        const store = useWorldStore();
+        tauri.getWorld.mockResolvedValue({ status: 'ok', data: manifest() });
+        await store.initWorld();
+        await listenForWindowClose();
+        const listener = windowApi.onCloseRequested.mock.lastCall![0] as (event: {
+            preventDefault: () => void;
+        }) => Promise<void>;
+        return { store, listener };
+    };
+
+    it.each([AlertDialogResult.Yes, AlertDialogResult.No, AlertDialogResult.Cancel])(
+        'handles native window close choice %s without destroying early',
+        async (choice) => {
+            const { store, listener } = await initializeWindow();
+            store.markDirty();
+            const confirmation = deferred<AlertDialogResult>();
+            dialogs.save.mockReturnValueOnce(confirmation.promise);
+            const preventDefault = vi.fn();
+            const closing = listener({ preventDefault });
+            expect(preventDefault).toHaveBeenCalledExactlyOnceWith();
+            await flushPromises();
+            expect(store.isTransitioning).toBe(true);
+            expect(windowApi.destroy).not.toHaveBeenCalled();
+            confirmation.resolve(choice);
+            await closing;
+            expect(tauri.executeMenuCommand).toHaveBeenCalledTimes(
+                choice === AlertDialogResult.Yes ? 1 : 0,
+            );
+            expect(windowApi.destroy).toHaveBeenCalledTimes(
+                choice === AlertDialogResult.Cancel ? 0 : 1,
+            );
+            expect(store.isTransitioning).toBe(false);
+            if (choice === AlertDialogResult.Cancel) {
+                expect(store.isDirty).toBe(true);
+                expect(dismissWorldError).not.toHaveBeenCalled();
+            }
+        },
+    );
+
+    it('keeps the window and error visible after a failed save and permits retry', async () => {
+        const { store, listener } = await initializeWindow();
+        store.markDirty();
+        dialogs.save.mockResolvedValue(AlertDialogResult.Yes);
+        tauri.executeMenuCommand.mockResolvedValueOnce({
+            status: 'error',
+            error: { message: 'Disk full' },
+        });
+        await listener({ preventDefault: vi.fn() });
+        expect(windowApi.destroy).not.toHaveBeenCalled();
+        expect(store.isDirty).toBe(true);
+        expect(store.isTransitioning).toBe(false);
+        expect(showWorldError).toHaveBeenCalledWith(
+            'Could not save your changes',
+            expect.stringContaining('Your draft is still open'),
+        );
+        expect(dismissWorldError).not.toHaveBeenCalled();
+        await listener({ preventDefault: vi.fn() });
+        expect(windowApi.destroy).toHaveBeenCalledTimes(1);
+        expect(dismissWorldError).toHaveBeenCalledTimes(1);
+    });
+
+    it('prevents duplicate close requests and competing world transitions', async () => {
+        const { store, listener } = await initializeWindow();
+        store.markDirty();
+        const confirmation = deferred<AlertDialogResult>();
+        dialogs.save.mockReturnValueOnce(confirmation.promise);
+        const closing = listener({ preventDefault: vi.fn() });
+        await flushPromises();
+        const preventDefault = vi.fn();
+        await listener({ preventDefault });
+        await newWorld();
+        await openWorld();
+        expect(preventDefault).toHaveBeenCalledTimes(1);
+        expect(dialogs.save).toHaveBeenCalledTimes(1);
+        expect(dialogs.create).not.toHaveBeenCalled();
+        expect(tauri.open).not.toHaveBeenCalled();
+        confirmation.resolve(AlertDialogResult.No);
+        await closing;
+        expect(windowApi.destroy).toHaveBeenCalledTimes(1);
+        expect(store.isTransitioning).toBe(false);
+    });
+
+    it('keeps the window open when a pending document write fails', async () => {
+        const { listener } = await initializeWindow();
+        dialogs.flush.mockRejectedValueOnce(new Error('Write failed'));
+        await listener({ preventDefault: vi.fn() });
+        expect(dialogs.error).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'Document Save Failed',
+                content: 'Write failed',
+            }),
+        );
+        expect(windowApi.destroy).not.toHaveBeenCalled();
+        expect(dialogs.save).not.toHaveBeenCalled();
     });
 });

@@ -13,5 +13,5 @@ useStyleTag(highlightTheme, { id: 'highlight-theme' });
 </script>
 
 <template>
-    <slot />
+    <slot :theme="theme" />
 </template>

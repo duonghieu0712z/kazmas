@@ -55,7 +55,13 @@ const options = computed(() => {
 </script>
 
 <template>
-    <ComboboxList align="start" aria-label="Font size" class="w-24" :side-offset="2">
+    <ComboboxList
+        align="start"
+        aria-label="Font size"
+        class="w-24"
+        :portal="false"
+        :side-offset="2"
+    >
         <ComboboxInput
             v-model="input"
             aria-label="Font size in pixels"

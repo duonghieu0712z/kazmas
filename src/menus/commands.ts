@@ -8,6 +8,7 @@ import { closeWorld, newWorld, openWorld } from '@/actions/world';
 import { openAboutDialog } from '@/dialogs';
 import { commands, events } from '@/generated/bindings';
 import { flushDocumentSaves } from '@/lib/document-saves';
+import { showWorldError } from '@/lib/world-notifications';
 import { useWorldStore } from '@/stores/world';
 import { isMac } from '@/utils/platform';
 
@@ -47,6 +48,11 @@ async function createWikiEntry() {
 }
 
 export async function executeMenuCommand(command: MenuCommand) {
+    const world = useWorldStore();
+    if (world.isTransitioning) {
+        return;
+    }
+
     if (typeof command !== 'string') {
         await command.execute();
         return;
@@ -60,10 +66,20 @@ export async function executeMenuCommand(command: MenuCommand) {
 
     if (backendMenuCommands.has(command)) {
         if (['save', 'save-as', 'close-window', 'quit', 'reload-window'].includes(command)) {
-            await useWorldStore().waitForCreations();
-            await flushDocumentSaves();
+            await world.waitForCreations();
+            try {
+                await flushDocumentSaves();
+            } catch (error) {
+                if (command !== 'close-window') {
+                    throw error;
+                }
+                showWorldError('Document Save Failed', 'Your draft is still open. Try again.');
+                return;
+            }
         }
-        await commands.executeMenuCommand(command);
+        if (!world.isTransitioning) {
+            await commands.executeMenuCommand(command);
+        }
         return;
     }
 

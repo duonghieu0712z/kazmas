@@ -242,7 +242,7 @@ test('keeps tabs and nodes when saving fails before close or Trash', async ({
     await page.getByRole('treeitem', { name: 'Chapter B', exact: true }).click();
     await chapter.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Close All Tabs', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('could not be saved');
+    await expect(page.locator('[data-sonner-toast]')).toContainText('could not be saved');
     await expect(page.getByRole('tab')).toHaveCount(2);
     await expect(chapter).toHaveAttribute('aria-selected', 'true');
     await node.click({ button: 'right' });
