@@ -37,7 +37,6 @@ impl From<WorldManifest> for WorldManifestDto {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn get_world(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -57,7 +56,6 @@ pub(super) async fn get_world(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn create_world(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -76,7 +74,6 @@ pub(super) async fn create_world(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn open_world(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -98,7 +95,6 @@ pub(super) async fn open_world(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn close_world(
     state: State<'_, AppState>,
     window: WebviewWindow,

@@ -14,7 +14,6 @@ pub(super) struct EditorClipboardContent {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn read_clipboard(
     state: State<'_, AppState>,
 ) -> CommandResult<EditorClipboardContent> {
@@ -27,7 +26,6 @@ pub(super) async fn read_clipboard(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn write_clipboard(
     state: State<'_, AppState>,
     content: EditorClipboardContent,

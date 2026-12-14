@@ -4,7 +4,6 @@ use super::error::CommandResult;
 use crate::app::KazmasResult;
 
 #[tauri::command(async)]
-#[specta::specta]
 pub(super) fn get_system_fonts() -> CommandResult<Vec<String>> {
     Ok(load_system_fonts()?)
 }

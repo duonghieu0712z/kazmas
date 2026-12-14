@@ -7,7 +7,6 @@ use crate::{
 };
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn execute_menu_command(
     app: AppHandle,
     window: WebviewWindow,

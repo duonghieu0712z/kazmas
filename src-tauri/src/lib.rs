@@ -95,7 +95,7 @@ pub fn run() {
         .invoke_handler(invoke_handler)
         .setup(move |app| {
             let handle = app.handle();
-            specta_builder.mount_events(handle);
+            specta_builder.mount_events(handle)?;
 
             #[cfg(feature = "desktop-tests")]
             {

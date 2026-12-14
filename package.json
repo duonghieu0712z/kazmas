@@ -35,9 +35,9 @@
         "prepare": "husky"
     },
     "dependencies": {
-        "@lucide/vue": "^1.89.0",
-        "@tauri-apps/api": "^2.12.4",
-        "@tauri-apps/plugin-dialog": "^2.8.4",
+        "@lucide/vue": "^1.91.0",
+        "@tauri-apps/api": "^2.13.0",
+        "@tauri-apps/plugin-dialog": "^2.9.0",
         "@tauri-apps/plugin-opener": "^2.7.3",
         "@tauri-apps/plugin-os": "^2.4.0",
         "@tiptap/extension-character-count": "^3.35.2",
@@ -63,17 +63,17 @@
         "highlight.js": "^11.12.0",
         "lowlight": "^3.3.0",
         "pinia": "^4.1.0",
-        "reka-ui": "^2.11.0",
+        "reka-ui": "^2.12.0",
         "vue": "^3.5.47"
     },
     "devDependencies": {
-        "@commitlint/cli": "^21.2.4",
-        "@commitlint/config-conventional": "^21.2.4",
+        "@commitlint/cli": "^21.3.0",
+        "@commitlint/config-conventional": "^21.3.0",
         "@pinia/testing": "^2.0.2",
         "@playwright/test": "^1.66.0",
         "@tailwindcss/typography": "^0.5.20",
         "@tailwindcss/vite": "^4.3.5",
-        "@tauri-apps/cli": "^2.12.4",
+        "@tauri-apps/cli": "^2.13.1",
         "@tsconfig/node26": "^26.0.2",
         "@types/culori": "^4.0.1",
         "@types/mocha": "^10.0.10",
@@ -93,7 +93,7 @@
         "@wdio/tauri-plugin": "^1.5.1",
         "@wdio/tauri-service": "^1.5.1",
         "@wdio/types": "^10.2.0",
-        "eslint": "^10.15.0",
+        "eslint": "^10.17.0",
         "eslint-plugin-oxlint": "^1.97.0",
         "eslint-plugin-vue": "^10.13.0",
         "husky": "^9.1.7",
@@ -118,5 +118,5 @@
     "engines": {
         "node": ">=22.18.0"
     },
-    "packageManager": "pnpm@12.18.0"
+    "packageManager": "pnpm@12.29.0"
 }

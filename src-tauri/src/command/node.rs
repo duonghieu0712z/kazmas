@@ -52,7 +52,6 @@ pub(super) struct UpdateNodeDto {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn get_node(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -68,7 +67,6 @@ pub(super) async fn get_node(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn get_manuscripts(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -83,7 +81,6 @@ pub(super) async fn get_manuscripts(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn get_wikis(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -98,7 +95,6 @@ pub(super) async fn get_wikis(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn get_metadata(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -118,7 +114,6 @@ pub(super) async fn get_metadata(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn get_document(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -138,7 +133,6 @@ pub(super) async fn get_document(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn create_folder(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -161,7 +155,6 @@ pub(super) async fn create_folder(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn create_manuscript_entry(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -183,7 +176,6 @@ pub(super) async fn create_manuscript_entry(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn create_wiki_entry(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -205,7 +197,6 @@ pub(super) async fn create_wiki_entry(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn update_node(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -232,7 +223,6 @@ pub(super) async fn update_node(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn update_metadata(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -255,7 +245,6 @@ pub(super) async fn update_metadata(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn update_document(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -278,7 +267,6 @@ pub(super) async fn update_document(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn delete_node(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -297,7 +285,6 @@ pub(super) async fn delete_node(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn restore_node(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -316,7 +303,6 @@ pub(super) async fn restore_node(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn purge_node(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -335,7 +321,6 @@ pub(super) async fn purge_node(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn get_trash(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -348,7 +333,6 @@ pub(super) async fn get_trash(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn empty_trash(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -365,7 +349,6 @@ pub(super) async fn empty_trash(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn restore_trash(
     state: State<'_, AppState>,
     window: WebviewWindow,
@@ -382,7 +365,6 @@ pub(super) async fn restore_trash(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub(super) async fn move_manuscript_node(
     state: State<'_, AppState>,
     window: WebviewWindow,
