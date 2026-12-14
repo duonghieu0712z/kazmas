@@ -188,7 +188,7 @@ fn preserve_package_creation_time(package: &Path, replacement: &File) -> io::Res
 
 fn walk_world_entries(
     workspace: impl AsRef<Path>,
-) -> impl Iterator<Item = walkdir::Result<DirEntry>> {
+) -> impl Iterator<Item = Result<DirEntry, walkdir::Error>> {
     WalkDir::new(workspace)
         .follow_root_links(false)
         .into_iter()
